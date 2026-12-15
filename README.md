@@ -4,7 +4,7 @@ Range tous tes comptes de jeux au même endroit, chiffrés sur ton PC. Tu colles
 
 ![L'accueil de Prisme](docs/accueil.png)
 
-Application Windows, gratuite. Pas de compte à créer, pas de serveur, aucune connexion à internet.
+Application Windows, gratuite. Pas de compte à créer, pas de serveur. L'app ne se connecte à internet que pour chercher ses mises à jour sur GitHub, et tu peux couper cette recherche.
 
 ## Installer
 
@@ -24,7 +24,8 @@ Prisme te demande de choisir un code à 4 chiffres, ou un mot de passe d'au moin
 
 ### Mettre à jour, désinstaller
 
-- **Mettre à jour :** ferme Prisme, télécharge la nouvelle version et relance `Installer.cmd`. Tes comptes sont conservés.
+- **Mettre à jour :** quand une nouvelle version sort, Prisme affiche un message. Clique sur **Mettre à jour** : l'app la télécharge, redémarre, et tes comptes sont conservés. Tu peux aussi vérifier toi-même dans les Réglages.
+- **Depuis la version 1.5.0 :** elle n'a pas encore ce système. Une dernière fois, ferme Prisme, télécharge la nouvelle version et relance `Installer.cmd`.
 - **Désinstaller :** supprime `%LOCALAPPDATA%\Programs\Prisme` et les raccourcis. Pour effacer aussi tes comptes, supprime `%APPDATA%\Prisme`.
 
 ## Ce que fait Prisme
@@ -60,6 +61,7 @@ Les comptes sont chiffrés en AES-256-GCM. Pour les ouvrir, il faut **à la fois
 - Si tu désactives le code dans les Réglages, seule ta session Windows protège tes comptes.
 - L'historique du presse-papiers de Windows (`Win+V`) peut garder une trace de ce que tu copies.
 - Après l'import, supprime les messages Discord : les mots de passe y sont en clair.
+- Les mises à jour viennent des versions publiées sur ce dépôt. Prisme vérifie que le fichier reçu est bien celui publié, mais l'app n'est pas signée : tu fais confiance à ce dépôt.
 - Prisme n'a pas été audité par un spécialiste. Pour ta banque ou ton mail principal, utilise un gestionnaire de mots de passe reconnu.
 
 Le détail est dans [Comment c'est codé](docs/FONCTIONNEMENT.md#le-chiffrement).
@@ -82,7 +84,7 @@ npm start
 | Commande | Effet |
 | --- | --- |
 | `npm start` | Lance l'app. Elle utilise tes vrais comptes si Prisme est installé ; pour un coffre d'essai, définis d'abord `$env:PRISME_DATA="$env:TEMP\prisme-dev"` |
-| `npm test` | Teste l'import Discord et le chiffrement |
+| `npm test` | Teste l'import Discord, le chiffrement et les mises à jour |
 | `npm run test:ui` | Rejoue tout le parcours dans la vraie app, avec de faux comptes (utilise le presse-papiers) |
 | `npm run zip` | Construit l'app et le zip à partager dans `release\` |
 

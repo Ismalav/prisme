@@ -6,13 +6,15 @@
   "author": "Ismalav",
   "repository": "github:Ismalav/prisme",
   "license": "MIT",
+  "feed": "https://api.github.com/repos/Ismalav/prisme/releases/latest",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/parser.test.cjs tests/vault.test.cjs",
+    "test": "node --test tests/parser.test.cjs tests/vault.test.cjs tests/updater.test.cjs",
     "test:ui": "electron tests/ui.cjs",
     "pack": "electron-builder --win --dir",
-    "zip": "npm run pack && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-zip.ps1"
+    "zip": "npm run pack && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-zip.ps1",
+    "publier": "node scripts/publier.cjs"
   },
   "build": {
     "appId": "local.prisme.app",

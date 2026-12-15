@@ -10,6 +10,9 @@ const ERR = {
   SHORT: 'Il faut au moins 8 caractères.', BAD_CODE: 'Mauvais code.', WAIT: 'Trop d’essais. Attends 30 secondes.',
   INVALID: 'Il faut au moins 6 caractères.', LOCKED: 'Le coffre est verrouillé.',
   NO_SAFE_STORAGE: 'Windows ne permet pas l’ouverture automatique sur ce PC.',
+  UPDATE_OFFLINE: 'Impossible de joindre GitHub. Vérifie ta connexion et réessaie.',
+  UPDATE_BAD: 'Le fichier reçu est incomplet ou abîmé, il n’a pas été installé. Réessaie.',
+  UPDATE_DISK: 'Il n’y a plus assez de place sur le disque.', UPDATE_FILES: 'Windows bloque un fichier de Prisme. Redémarre le PC et réessaie.',
   BAD_IMAGE: 'Cette image ne peut pas être lue. Essaie un JPG ou un PNG.',
 }
 const ICON = {
@@ -610,6 +613,55 @@ function importSheet() {
   first()
 }
 
+/* ---------- Mises à jour ---------- */
+let update = {}, later = null, lastCheck = 0
+// À quoi l'app est occupée : on ne la ferme pas au milieu d'une saisie.
+const busyNow = () => !!(editing?.dirty || $('dialog[open]'))
+function renderUpdate() {
+  const before = $('#maj')
+  before?.remove()
+  const { status, latest, percent, canInstall } = update
+  if (!latest || later === latest && status === 'idle') return
+  const working = status === 'downloading' || status === 'installing'
+  const text = status === 'downloading' ? `Téléchargement, ${percent} %` : status === 'installing' ? 'Prisme va redémarrer…'
+    : status === 'ready' ? 'Elle est prête. Termine ce que tu fais, puis redémarre.' : status === 'error' ? ERR[update.error]
+      : canInstall ? 'Prisme redémarre tout seul, tes comptes ne bougent pas.' : 'Télécharge-la, puis lance Installer.cmd.'
+  const main = working ? null : status === 'ready' ? ['Redémarrer', installUpdate]
+    : !canInstall ? ['Télécharger', attempt(() => call('openReleases'))] : [status === 'error' ? 'Réessayer' : 'Mettre à jour', downloadUpdate]
+  document.body.append(h('aside', { id: 'maj', cls: 'glass' + (before ? ' still' : ''), role: 'status', 'aria-label': 'Mise à jour' },
+    h('b', {}, `Version ${latest} disponible`), h('p', {}, text),
+    working ? h('div', { cls: 'bar' }, h('i', { style: `width:${status === 'installing' ? 100 : percent}%` }))
+      : h('div', { cls: 'acts' }, h('button', { cls: 'btn small go', onclick: main[1] }, main[0]), h('button', { cls: 'btn small', onclick: () => { later = latest; $('#maj').remove() } }, 'Plus tard'))))
+}
+async function checkUpdate(manual) {
+  lastCheck = Date.now()
+  update = await call('checkUpdate', manual)
+  if (manual) later = null
+  renderUpdate()
+  return update
+}
+const downloadUpdate = attempt(async () => {
+  update = await call('downloadUpdate')
+  while (update.status === 'downloading') {
+    renderUpdate()
+    await new Promise(r => setTimeout(r, 400))
+    update = await call('updateState')
+  }
+  if (update.status === 'ready' && !busyNow()) return installUpdate()
+  renderUpdate()
+})
+async function installUpdate() {
+  if (editing?.dirty) return toast('Enregistre ou annule d’abord le compte que tu modifies')
+  update = { ...update, status: 'installing' }
+  renderUpdate()
+  try { await call('installUpdate') } catch (e) { update.status = 'ready'; renderUpdate(); toast(e.message) }
+}
+// Au lancement, toutes les 30 minutes, et au retour dans l'app.
+const autoCheck = () => checkUpdate().catch(() => {})
+setTimeout(autoCheck, 3000)
+setInterval(autoCheck, 30 * 60000)
+addEventListener('focus', () => { if (Date.now() - lastCheck > 5 * 60000) autoCheck() })
+
 /* ---------- Réglages ---------- */
 function settingsSheet() {
   if (blocked()) return
@@ -630,6 +682,12 @@ function settingsSheet() {
       row('Enregistrer une sauvegarde', 'Pour changer de PC ou réinstaller Windows', small('Enregistrer', () => { d.close(); exportSheet() })),
       row('Restaurer une sauvegarde', 'Remplace les comptes actuels', small('Choisir', () => { d.close(); return restoreBackup() })),
       row('Copies automatiques', 'Une par jour, lisibles seulement sur ce PC', small('Ouvrir', () => call('openBackups')))),
+    h('div', { cls: 'box' },
+      row(`Version ${update.version || ''}`, 'Regarde sur GitHub s’il y en a une plus récente', small('Vérifier', async () => {
+        const u = await checkUpdate(true)
+        if (u.latest) d.close(); else toast('Tu as la dernière version')
+      })),
+      row('Prévenir des mises à jour', 'La seule connexion à internet de l’app. Tes comptes ne sont jamais envoyés', h('input', { type: 'checkbox', checked: settings.autoUpdate, onchange: e => set({ autoUpdate: e.target.checked }) }), 'label')),
     h('div', { cls: 'end' }, h('button', { cls: 'btn go', onclick: () => d.close() }, 'Fermer')))
 }
 function passwordForm(name, text, button, min, run) {
@@ -695,6 +753,7 @@ addEventListener('keydown', e => {
 ;(async () => {
   const s = await call('state')
   settings = s.settings
+  update = await call('updateState')
   code = s.code
   wall(s.background)
   if (!s.exists) return setupScreen()

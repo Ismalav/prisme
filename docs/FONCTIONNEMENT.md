@@ -8,6 +8,8 @@ Prisme est une app [Electron](https://www.electronjs.org) en JavaScript simple :
 | --- | --- |
 | `app/main.cjs` | Côté système : fenêtre, presse-papiers, code, sauvegardes |
 | `app/vault.cjs` | Le coffre : chiffrement, écriture, copies quotidiennes |
+| `app/updater.cjs` | Les mises à jour : recherche, téléchargement, vérification |
+| `app/updater.ps1` | L'échange des dossiers pendant que l'app est fermée |
 | `app/preload.cjs` | Le seul passage entre l'interface et le système |
 | `app/ui.js` | L'interface : écrans, formulaires, recherche |
 | `app/style.css` | L'apparence. Les couleurs sont en haut du fichier |
@@ -15,6 +17,7 @@ Prisme est une app [Electron](https://www.electronjs.org) en JavaScript simple :
 | `app/logos.js` | Les logos, générés par `scripts/make-logos.cjs` |
 | `app/verre.jpg` | Le fond en verre, calculé par `scripts/render-glass.cjs` |
 | `build/Installer.cmd` | L'installation, livrée dans le zip |
+| `scripts/publier.cjs` | Publie une nouvelle version |
 
 ## Le trajet d'une action
 
@@ -57,7 +60,7 @@ Les noms sont neutres exprès, pour ne pas attirer l'attention. Ce n'est pas une
 ### Les protections de la fenêtre
 
 - L'interface tourne dans un bac à sable, sans accès à Node ni aux fichiers (`sandbox`, `contextIsolation`).
-- Les requêtes internet de l'interface sont bloquées, et les seuls scripts autorisés sont ceux de l'app.
+- Les requêtes internet de l'interface sont bloquées (les mises à jour passent par `main.cjs`), et les seuls scripts autorisés sont ceux de l'app.
 - `setContentProtection` cache la fenêtre dans les captures et les partages d'écran. Le bouton **En partage** l'active ou la désactive.
 
 ## L'import Discord
@@ -89,8 +92,23 @@ npx electron scripts/render-glass.cjs app/verre.jpg 2400 2600 3
 
 Les paramètres sont la largeur, le nombre d'échantillons et la variante. Réduis ensuite l'image à 1240 px de large dans `app/verre-petit.jpg`, utilisée par le bandeau des fiches.
 
+## Les mises à jour
+
+1. Trois secondes après le lancement, puis toutes les 30 minutes, l'app lit la dernière version publiée sur GitHub (`feed` dans `package.json`).
+2. Si elle est plus récente, un message propose de l'installer. Rien n'est téléchargé sans ton clic.
+3. `updater.cjs` télécharge le zip à côté du dossier installé et compare sa taille et son empreinte SHA-256 à celles données par GitHub. En cas de différence, tout est effacé.
+4. L'app se ferme. `updater.ps1` échange l'ancien dossier avec le nouveau, puis relance Prisme. Si l'échange échoue, l'ancienne version est remise.
+
+Les comptes sont dans `%APPDATA%\Prisme`, un autre dossier : la mise à jour n'y touche pas. Si Prisme est lancé depuis un autre endroit que `%LOCALAPPDATA%\Programs\Prisme`, il ouvre seulement la page de téléchargement.
+
+L'empreinte détecte un fichier abîmé ou remplacé en route. Elle ne protège pas si le compte GitHub est piraté : garde la double authentification activée dessus.
+
+En cas de souci, le journal est dans `%TEMP%\prisme-maj\echange.log`.
+
 ## Publier une version
 
-1. Change `version` dans `package.json`.
-2. Lance `npm test`, `npm run test:ui`, puis `npm run zip`.
-3. Crée une release GitHub avec le zip de `release\<version>\`.
+1. Enregistre les changements dans git, sur la branche `main`.
+2. Écris ce qui change dans un fichier, par exemple `release\notes.md`.
+3. Lance `npm run publier -- patch release\notes.md` pour une correction, ou `minor` pour une nouveauté.
+
+La commande lance les tests, construit le zip, change le numéro de version, envoie tout sur GitHub et installe la version sur ce PC. Si un test échoue, rien n'est publié. Il faut [GitHub CLI](https://cli.github.com), connecté au compte du dépôt.

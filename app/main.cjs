@@ -3,14 +3,16 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { Vault } = require('./vault.cjs')
+const { createUpdater } = require('./updater.cjs')
+const pkg = require('../package.json')
 
 if (process.env.PRISME_DATA) app.setPath('userData', process.env.PRISME_DATA)
 if (!app.requestSingleInstanceLock()) app.exit(0)
 
-let win, vault
+let win, vault, updater
 let pending = null
 const file = n => path.join(app.getPath('userData'), n)
-const DEFAULTS = { hideFromCapture: true, clearClipboard: 30 }
+const DEFAULTS = { hideFromCapture: true, clearClipboard: 30, autoUpdate: true }
 
 function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(file('config.json'), 'utf8')) } } catch { return { ...DEFAULTS } }
@@ -43,6 +45,11 @@ function remember() {
 const background = () => {
   try { return 'data:image/jpeg;base64,' + fs.readFileSync(file('fond.jpg')).toString('base64') } catch { return null }
 }
+
+// L'app ne remplace ses fichiers que dans son dossier d'installation, jamais ailleurs (Téléchargements…).
+const installDir = path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Prisme')
+const canInstall = () => app.isPackaged && path.dirname(process.execPath).toLowerCase() === installDir.toLowerCase()
+const updateState = () => ({ ...updater.state, canInstall: canInstall() })
 
 let clearTimer, lastSecret
 // N'efface que ce que l'app a copié, jamais ce que l'utilisateur a copié ensuite.
@@ -138,6 +145,21 @@ const api = {
     fs.writeFileSync(file('fond.jpg'), img.toJPEG(88))
     return background()
   },
+  updateState,
+  // Sans « manual », ne fait rien si l'utilisateur a coupé la recherche automatique.
+  checkUpdate: async manual => {
+    if (manual || app.isPackaged && settings().autoUpdate) {
+      try { await updater.check() } catch { throw new Error('UPDATE_OFFLINE') }
+    }
+    return updateState()
+  },
+  // Rend la main tout de suite : l'interface suit l'avancée avec updateState.
+  downloadUpdate: () => { if (canInstall()) updater.download(); return updateState() },
+  installUpdate: () => {
+    updater.swap(Object.fromEntries(['PRISME_DATA', 'PRISME_HIDDEN'].filter(k => process.env[k]).map(k => [k, process.env[k]])))
+    setTimeout(() => app.quit(), 200)
+  },
+  openReleases: async () => { await shell.openExternal('https://github.com/Ismalav/prisme/releases/latest') },
   clearBackground: () => { fs.rmSync(file('fond.jpg'), { force: true }); return null },
 }
 
@@ -148,7 +170,11 @@ ipcMain.handle('prisme', async (e, name, args) => {
 
 app.whenReady().then(() => {
   vault = new Vault(app.getPath('userData'))
-  // L'app n'a aucun besoin d'internet : tout ce qui n'est pas local est coupé.
+  // Les mises à jour passent par une session à part, que l'interface ne peut pas utiliser.
+  const net = session.fromPartition('maj')
+  updater = createUpdater({ current: pkg.version, feed: pkg.feed, dest: installDir, fetch: (u, o) => net.fetch(u, o) })
+  if (canInstall()) try { updater.clean() } catch {}
+  // L'interface, elle, n'a aucun besoin d'internet : tout ce qui n'est pas local est coupé.
   session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(file|data|devtools):/.test(d.url) }))
   session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false))
 

@@ -264,6 +264,14 @@ dialog .tiny { text-align: center; margin-bottom: 18px; }
 #toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .3s var(--ease); z-index: 5; display: flex; gap: 14px; align-items: center; padding: 12px 22px; border-radius: 99px; background: var(--white); color: #000; font-weight: 570; box-shadow: 0 14px 50px #000; white-space: nowrap; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #toast button { text-decoration: underline; text-underline-offset: 3px; }
+#maj { position: fixed; right: 24px; bottom: 24px; z-index: 4; width: 320px; padding: 20px 22px; border-radius: 24px; background: rgba(14,14,19,.86); animation: rise .42s var(--ease); }
+#maj.still { animation: none; }
+#maj b { font-size: 16px; font-weight: 600; letter-spacing: -.03em; }
+#maj p { color: #c4c4cc; margin: 3px 0 14px; }
+#maj .acts { display: flex; gap: 8px; }
+#maj .btn.go { background: var(--white); }
+#maj .bar { height: 5px; border-radius: 9px; background: rgba(255,255,255,.2); overflow: hidden; }
+#maj .bar i { display: block; height: 100%; background: #fff; border-radius: 9px; transition: width .4s linear; }
 @media (max-width: 1120px) {
   #app { grid-template-columns: 196px 1fr; }
   #app.split { grid-template-columns: 196px 262px 1fr; }
