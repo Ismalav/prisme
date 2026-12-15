@@ -1,6 +1,6 @@
 {
   "name": "prisme",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Range tes comptes de jeux, chiffrés sur ton PC",
   "main": "app/main.cjs",
   "author": "Ismalav",
@@ -30,7 +30,12 @@
       "fr",
       "en-US"
     ],
-    "extraFiles": [{ "from": "build/Installer.cmd", "to": "Installer.cmd" }],
+    "extraFiles": [
+      {
+        "from": "build/Installer.cmd",
+        "to": "Installer.cmd"
+      }
+    ],
     "win": {
       "target": [
         "dir"
