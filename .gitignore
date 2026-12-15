@@ -1,0 +1,5 @@
+node_modules
+release
+# jamais de donnees de comptes dans le depot
+*.dat
+*.prisme

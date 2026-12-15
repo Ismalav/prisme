@@ -1,0 +1,45 @@
+{
+  "name": "prisme",
+  "version": "1.5.0",
+  "description": "Range tes comptes de jeux, chiffrés sur ton PC",
+  "main": "app/main.cjs",
+  "author": "Ismalav",
+  "repository": "github:Ismalav/prisme",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/parser.test.cjs tests/vault.test.cjs",
+    "test:ui": "electron tests/ui.cjs",
+    "pack": "electron-builder --win --dir",
+    "zip": "npm run pack && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-zip.ps1"
+  },
+  "build": {
+    "appId": "local.prisme.app",
+    "productName": "Prisme",
+    "directories": {
+      "output": "release/${version}"
+    },
+    "files": [
+      "app/**",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "extraFiles": [{ "from": "build/Installer.cmd", "to": "Installer.cmd" }],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png"
+    }
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "simple-icons": "^16.41.0"
+  }
+}
