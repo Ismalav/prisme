@@ -13,7 +13,7 @@ if /i "%SRC%"=="%DEST%\" (
   pause
   exit /b 0
 )
-tasklist /FI "IMAGENAME eq Prisme.exe" | find /i "Prisme.exe" >nul && (
+tasklist /FI "IMAGENAME eq Prisme.exe" | "%SystemRoot%\System32\find.exe" /i "Prisme.exe" >nul && (
   echo Prisme est ouvert. Ferme-le, puis relance ce fichier.
   pause
   exit /b 1
