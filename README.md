@@ -93,3 +93,7 @@ Un bug, une idée ? Ouvre une [issue](https://github.com/Ismalav/prisme/issues).
 ## Licence
 
 Code sous [licence MIT](LICENSE). Police [Inter](https://rsms.me/inter/) sous licence OFL. Logos fournis par [Simple Icons](https://simpleicons.org) : ils appartiennent à leurs éditeurs, qui ne sont liés en rien à ce projet.
+
+## À propos
+
+Projet créé par Ismalav. Une IA a aidé à la création de l'application.
